@@ -1,0 +1,61 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: luchsg-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-luchsg}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-luchsg_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-luchsg_crm}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d/01_migrations:ro
+      - ./seed:/docker-entrypoint-initdb.d/02_seed:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-luchsg} -d ${POSTGRES_DB:-luchsg_crm}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  nocodb:
+    image: nocodb/nocodb:latest
+    container_name: luchsg-nocodb
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NC_DB: "pg://postgres:5432?u=${POSTGRES_USER:-luchsg}&p=${POSTGRES_PASSWORD:-luchsg_secret}&d=${POSTGRES_DB:-luchsg_crm}"
+      NC_AUTH_JWT_SECRET: ${NOCODB_JWT_SECRET:-change_me_jwt_secret}
+    ports:
+      - "8080:8080"
+    volumes:
+      - nocodb_data:/usr/app/data
+
+  metabase:
+    image: metabase/metabase:latest
+    container_name: luchsg-metabase
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: ${POSTGRES_DB:-luchsg_crm}
+      MB_DB_PORT: 5432
+      MB_DB_USER: ${POSTGRES_USER:-luchsg}
+      MB_DB_PASS: ${POSTGRES_PASSWORD:-luchsg_secret}
+      MB_DB_HOST: postgres
+    ports:
+      - "3000:3000"
+    volumes:
+      - metabase_data:/metabase-data
+
+volumes:
+  pgdata:
+  nocodb_data:
+  metabase_data:
