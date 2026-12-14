@@ -1,6 +1,5 @@
 -- ============================================================
 -- LuchStroy Group CRM — начальная схема
--- Применяется автоматически при первом старте PostgreSQL
 -- ============================================================
 
 CREATE EXTENSION IF NOT EXISTS citext;
@@ -12,15 +11,15 @@ CREATE TYPE user_role AS ENUM (
 );
 
 CREATE TABLE users (
-  id            BIGSERIAL PRIMARY KEY,
-  email         CITEXT UNIQUE NOT NULL,
-  phone         VARCHAR(20),
-  full_name     VARCHAR(200) NOT NULL,
-  role          user_role NOT NULL DEFAULT 'sales_manager',
-  is_active     BOOLEAN NOT NULL DEFAULT TRUE,
-  telegram_id   BIGINT UNIQUE,
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+  id          BIGSERIAL PRIMARY KEY,
+  email       CITEXT UNIQUE NOT NULL,
+  phone       VARCHAR(20),
+  full_name   VARCHAR(200) NOT NULL,
+  role        user_role NOT NULL DEFAULT 'sales_manager',
+  is_active   BOOLEAN NOT NULL DEFAULT TRUE,
+  telegram_id BIGINT UNIQUE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- ---------- Контрагенты и контакты ----------
@@ -57,18 +56,18 @@ CREATE TYPE site_purpose AS ENUM ('office','warehouse','production','retail','re
 CREATE TYPE fire_category AS ENUM ('A','B','C','D','E','not_classified');
 
 CREATE TABLE sites (
-  id                  BIGSERIAL PRIMARY KEY,
-  organization_id     BIGINT NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
-  name                VARCHAR(300) NOT NULL,
-  address             TEXT NOT NULL,
-  cadastral_number    VARCHAR(50),
-  area_sqm            NUMERIC(12,2),
-  purpose             site_purpose,
-  fire_category       fire_category NOT NULL DEFAULT 'not_classified',
+  id                   BIGSERIAL PRIMARY KEY,
+  organization_id      BIGINT NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
+  name                 VARCHAR(300) NOT NULL,
+  address              TEXT NOT NULL,
+  cadastral_number     VARCHAR(50),
+  area_sqm             NUMERIC(12,2),
+  purpose              site_purpose,
+  fire_category        fire_category NOT NULL DEFAULT 'not_classified',
   has_existing_project BOOLEAN NOT NULL DEFAULT FALSE,
-  notes               TEXT,
-  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+  notes                TEXT,
+  created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- ---------- Воронки и этапы ----------
@@ -82,14 +81,14 @@ CREATE TABLE pipelines (
 );
 
 CREATE TABLE stages (
-  id           BIGSERIAL PRIMARY KEY,
-  pipeline_id  BIGINT NOT NULL REFERENCES pipelines(id) ON DELETE CASCADE,
-  code         VARCHAR(50) NOT NULL,
-  name         VARCHAR(150) NOT NULL,
-  sort_order   SMALLINT NOT NULL,
-  is_final     BOOLEAN NOT NULL DEFAULT FALSE,
-  is_success   BOOLEAN NOT NULL DEFAULT FALSE,
-  sla_hours    INTEGER,
+  id          BIGSERIAL PRIMARY KEY,
+  pipeline_id BIGINT NOT NULL REFERENCES pipelines(id) ON DELETE CASCADE,
+  code        VARCHAR(50) NOT NULL,
+  name        VARCHAR(150) NOT NULL,
+  sort_order  SMALLINT NOT NULL,
+  is_final    BOOLEAN NOT NULL DEFAULT FALSE,
+  is_success  BOOLEAN NOT NULL DEFAULT FALSE,
+  sla_hours   INTEGER,
   UNIQUE (pipeline_id, code)
 );
 
@@ -298,21 +297,21 @@ CREATE TABLE notifications (
 );
 
 -- ---------- Индексы ----------
-CREATE INDEX idx_sites_org          ON sites(organization_id);
-CREATE INDEX idx_deals_site         ON deals(site_id);
-CREATE INDEX idx_deals_pipeline     ON deals(pipeline_id, stage_id);
-CREATE INDEX idx_deals_owner        ON deals(owner_id);
-CREATE INDEX idx_deals_sla          ON deals(sla_deadline) WHERE closed_at IS NULL;
-CREATE INDEX idx_tickets_site       ON tickets(site_id);
-CREATE INDEX idx_tickets_status     ON tickets(status) WHERE status <> 'closed';
-CREATE INDEX idx_tickets_assignee   ON tickets(assignee_id);
-CREATE INDEX idx_tickets_sla        ON tickets(sla_deadline) WHERE closed_at IS NULL;
-CREATE INDEX idx_audit_entity       ON audit_log(entity_type, entity_id, created_at);
-CREATE INDEX idx_stock_mat          ON stock_movements(material_id, warehouse_id);
-CREATE INDEX idx_schedule_due       ON service_schedule(next_due_date) WHERE is_active;
-CREATE INDEX idx_deals_custom       ON deals USING GIN (custom_fields);
+CREATE INDEX idx_sites_org        ON sites(organization_id);
+CREATE INDEX idx_deals_site       ON deals(site_id);
+CREATE INDEX idx_deals_pipeline   ON deals(pipeline_id, stage_id);
+CREATE INDEX idx_deals_owner      ON deals(owner_id);
+CREATE INDEX idx_deals_sla        ON deals(sla_deadline) WHERE closed_at IS NULL;
+CREATE INDEX idx_tickets_site     ON tickets(site_id);
+CREATE INDEX idx_tickets_status   ON tickets(status) WHERE status <> 'closed';
+CREATE INDEX idx_tickets_assignee ON tickets(assignee_id);
+CREATE INDEX idx_tickets_sla      ON tickets(sla_deadline) WHERE closed_at IS NULL;
+CREATE INDEX idx_audit_entity     ON audit_log(entity_type, entity_id, created_at);
+CREATE INDEX idx_stock_mat        ON stock_movements(material_id, warehouse_id);
+CREATE INDEX idx_schedule_due     ON service_schedule(next_due_date) WHERE is_active;
+CREATE INDEX idx_deals_custom     ON deals USING GIN (custom_fields);
 
--- ---------- Последовательности для номеров ----------
+-- ---------- Последовательности ----------
 CREATE SEQUENCE seq_contract_number START 1;
 CREATE SEQUENCE seq_ticket_number   START 1;
 
@@ -350,8 +349,8 @@ SELECT
   st.code       AS stage,
   st.name       AS stage_name,
   st.sort_order AS sort_order,
-  COUNT(DISTINCT d.id)            AS deals_count,
-  COALESCE(SUM(d.amount), 0)      AS total_amount
+  COUNT(DISTINCT d.id)       AS deals_count,
+  COALESCE(SUM(d.amount), 0) AS total_amount
 FROM deals d
 JOIN pipelines p ON p.id = d.pipeline_id
 JOIN stages    st ON st.id = d.stage_id
@@ -361,8 +360,8 @@ CREATE UNIQUE INDEX ON mv_pipeline_funnel(pipeline, stage);
 
 CREATE MATERIALIZED VIEW mv_site_ltv AS
 SELECT
-  s.id                                       AS site_id,
-  s.name                                     AS site_name,
+  s.id AS site_id,
+  s.name AS site_name,
   COALESCE(SUM(CASE WHEN p.kind IN ('DESIGN','INSTALL') THEN c.amount END), 0) AS project_revenue,
   COALESCE(SUM(CASE WHEN p.kind = 'SERVICE' THEN c.amount END), 0)             AS service_revenue
 FROM sites s

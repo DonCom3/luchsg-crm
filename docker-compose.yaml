@@ -13,8 +13,8 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./migrations:/docker-entrypoint-initdb.d/01_migrations:ro
-      - ./seed:/docker-entrypoint-initdb.d/02_seed:ro
+      - ./migrations/001_init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - ./seed/001_pipelines.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-luchsg} -d ${POSTGRES_DB:-luchsg_crm}"]
       interval: 5s

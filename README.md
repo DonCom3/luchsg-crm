@@ -9,5 +9,6 @@
 ## Запуск
 
 ```bash
+docker compose down -v
 cp .env.example .env
 docker compose up -d
